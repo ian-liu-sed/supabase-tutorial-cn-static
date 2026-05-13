@@ -1,6 +1,6 @@
 # Supabase 中文入门教程（静态站点）
 
-我们的教程网站部署到 render.com [Supabase-CN-tutorial](https://supabase-tutorial-cn-static.onrender.com) ，简洁教程：所有的数据库增删改查，不用执行SQL，直接呼叫MCP解决，能用便宜的Token解决就不要用手。
+我们的教程网站部署到 render.com [Supabase-CN-tutorial](https://supabase-tutorial-cn-static.onrender.com) ，简洁教程：所有的数据库增删改查，不用执行SQL，直接呼叫MCP解决，包括项目的后端逻辑错误，数据库交换错误，呼叫MCP，能用便宜的Token解决就不要用手。
 
 ## 文件说明
 
