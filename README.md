@@ -1,6 +1,6 @@
 # Supabase 中文入门教程（静态站点）
 
-结构与 [wechat-clawbot-render-tutorial](../wechat-clawbot-render-tutorial) 相同：`index.html` + `styles/main.css`，可部署到 Render 静态站点或任意静态托管。
+我们的教程网站部署到 [Supabase-CN-tutorial](https://supabase-tutorial-cn-static.onrender.com) ，简洁教程：所有的数据库增删改查，不用执行SQL，直接呼叫MCP解决，能用便宜的Token解决就不要用手。
 
 ## 文件说明
 
