@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Supabase 中文入门教程（静态页）</title>
+    <meta
+      name="description"
+      content="面向初学者的 Supabase 概念与操作说明：项目创建、认证、数据库、行级安全、存储与官方文档链接。"
+    />
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <h1>Supabase 中文入门教程</h1>
+        <p class="subtitle">
+          静态页面，便于本地预览或部署到 Render 等静态托管。内容侧重概念与步骤指引，细节以
+          <a href="https://supabase.com/docs" target="_blank" rel="noopener noreferrer">Supabase 官方文档</a>
+          为准。
+        </p>
+      </div>
+    </header>
+
+    <main class="container doc" id="top">
+      <nav class="toc" aria-label="目录">
+        <p class="toc-title">目录</p>
+        <ol>
+          <li><a href="#overview">Supabase 是什么</a></li>
+          <li><a href="#project">创建项目与密钥</a></li>
+          <li><a href="#auth">认证（Auth）</a></li>
+          <li><a href="#database">数据库与 SQL</a></li>
+          <li><a href="#rls">行级安全（RLS）</a></li>
+          <li><a href="#storage">存储（Storage）</a></li>
+          <li><a href="#edge">Edge Functions</a></li>
+          <li><a href="#local">本地开发（CLI）</a></li>
+          <li><a href="#next">下一步 MCP配置</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="overview">1. Supabase 是什么</h2>
+      <p>
+        <strong>Supabase</strong> 是一套开源的「后端即服务」：在云端为你提供
+        <strong>PostgreSQL 数据库</strong>、<strong>用户认证</strong>、<strong>对象存储</strong>、<strong>实时订阅</strong>、<strong>Edge Functions</strong> 等能力，并通过 Dashboard 与 API 暴露给应用。
+      </p>
+      <p>
+        常见用法：Web / 移动应用把 Supabase 当作「带权限的数据库 + 文件存储 + 登录」，客户端使用
+        <strong>anon（公开）密钥</strong>配合 <strong>Row Level Security</strong> 保证数据隔离；服务端或受信环境可使用 <strong>service_role</strong> 密钥完成管理类操作（务必保密，勿写入前端代码）。
+      </p>
+
+      <h2 id="project">2. 创建项目与密钥</h2>
+      <h3>2.1 注册与新建项目</h3>
+      <ol>
+        <li>打开 <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">Supabase Dashboard</a> 并登录。</li>
+        <li>点击 <strong>New project</strong>，填写项目名称、数据库密码与区域（Region）。</li>
+        <li>等待项目初始化完成（约 1～2 分钟）。</li>
+      </ol>
+      <h3>2.2 获取连接信息</h3>
+      <p>在项目中进入 <strong>Project Settings → API</strong>，你会看到：</p>
+      <ul>
+        <li><strong>Project URL</strong>：客户端 SDK 的 base URL。项目配置环境变量时会看到: <code>SUPABASE_URL=</code>，这时进入我们自己创建的项目找到Copy选项，把Project URL复制下来，贴过来</li>
+        <li><strong>anon public</strong>：可嵌入前端，需配合 RLS 使用。查询方式：进入项目后，左边滑框找到这些，依次点击，Project Settings → API Keys → Legacy anon, service_role API keys<，这两个Key肯定要贴近我们的项目里（python, nodejs，etc.）
+        <li><strong>service_role</strong>：绕过 RLS，仅用于服务端或自动化脚本，切勿泄露。同上面的操作</li>
+
+      
+      </ul>
+      <div class="callout warn">
+        <strong>安全提示：</strong>不要把 <code>service_role</code> 写进浏览器可读的代码或公开仓库。生产环境请使用环境变量注入。
+      </div>
+
+      <h2 id="auth">3. 认证（Auth）</h2>
+      <p>
+        Supabase Auth 支持邮箱密码、魔法链接、OAuth 提供商等。用户注册/登录后，客户端会收到
+        <strong>JWT</strong>；在请求数据库或 Storage 时带上该 token，RLS 策略可通过
+        <code>auth.uid()</code>、<code>auth.jwt()</code> 等函数识别当前用户。
+      </p>
+      <p>官方入口：<a href="https://supabase.com/docs/guides/auth" target="_blank" rel="noopener noreferrer">Auth 指南</a>。</p>
+
+      <h2 id="database">4. 数据库与 SQL</h2>
+      <p>
+        核心数据库为 <strong>PostgreSQL</strong>。在 Dashboard 的 <strong>Table Editor</strong> 可建表；在
+        <strong>SQL Editor</strong> 可执行迁移、创建索引与函数。
+      </p>
+      <pre><code>-- 示例：创建一张笔记表（仅作语法示意，请按需修改）
+create table if not exists public.notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null,
+  body text,
+  created_at timestamptz not null default now()
+);</code></pre>
+
+      <h2 id="rls">5. 行级安全（RLS）</h2>
+      <p>
+        使用 <strong>anon</strong> 密钥访问表时，必须开启 RLS 并编写策略，否则数据可能被误读或误写。典型模式：用户只能读写
+        <code>user_id = auth.uid()</code> 的行。
+      </p>
+      <pre><code>alter table public.notes enable row level security;
+
+create policy "notes_select_own"
+  on public.notes for select
+  using (auth.uid() = user_id);
+
+create policy "notes_insert_own"
+  on public.notes for insert
+  with check (auth.uid() = user_id);</code></pre>
+      <p>深入学习：<a href="https://supabase.com/docs/guides/database/postgres/row-level-security" target="_blank" rel="noopener noreferrer">RLS 文档</a>。</p>
+
+      <h2 id="storage">6. 存储（Storage）Bucket 的配置</h2>
+      <p>
+        Storage 用于存放图片、PDF 等文件。需创建 <strong>Bucket</strong>，并为 bucket 或对象配置访问策略（同样可与
+        <code>auth.uid()</code> 关联）。上传路径、MIME 类型与大小限制应在应用层再次校验。
+      </p>
+      <p>
+        当配置 SUPABASE_STORAGE_BUCKET_???? = ， 我们需要在supabase设定bucket的名字，要不然读不到数据。（例如：email, name, etc,简单点就行）
+      </p>
+      <p>文档：<a href="https://supabase.com/docs/guides/storage" target="_blank" rel="noopener noreferrer">Storage 指南</a>。</p>
+
+      <h2 id="edge">7. Edge Functions</h2>
+      <p>
+        在 Deno 运行时上运行的无服务器函数，适合 Webhook、轻量 API、与第三方集成。需单独部署与配置密钥读取方式。
+      </p>
+      <p>文档：<a href="https://supabase.com/docs/guides/functions" target="_blank" rel="noopener noreferrer">Edge Functions</a>。</p>
+
+      <h2 id="local">8. 本地开发（CLI）</h2>
+      <p>
+        安装 <a href="https://supabase.com/docs/guides/cli" target="_blank" rel="noopener noreferrer">Supabase CLI</a> 后，可在本地启动 Postgres、Auth 等栈，编写迁移并在提交前自测。
+      </p>
+      <pre><code># 初始化本地配置（在项目目录执行）
+supabase init
+
+# 启动本地服务（需本机已安装 Docker 等依赖，详见官方文档）
+supabase start</code></pre>
+
+      <h2 id="next">9. 下一步 MCP 终极配置杀器</h2>
+      <ul>
+        <li>在本地部署软件中直接部署MCP接口，进入supabase官网，找到Connect,找到MCP配置，选择Claude code(可以和deepseek-v4深度结合了，国内放心用)，Cursor, VSCode等等</li>
+        <li>当我们的agent与supabase MCP集成时，可以利用MCP接口进行通信, 我们需要新的数据库的改变，不再手动更改，可以利用MCP接口进行自动化的数据库操作，我们负责找到逻辑并输入到chat对话中，整个流程非常丝滑，这就是MCP！！！</li>
+        <li>总结，Supabase的作用是什么，我们需要的公共在线数据库，有免费的额度供我们使用，配置肯定复杂，但有了MCP，一切变得简单了！适合把静态网页转为动态网页的初步选择方案</li>
+      </ul>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>静态教程页 · 内容可自行修改 · 与 Supabase 官方无隶属关系 · Stay Updated</p>
+      </div>
+    </footer>
+  </body>
+</html>
