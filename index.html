@@ -126,7 +126,16 @@ create policy "notes_insert_own"
       <p>
         安装 <a href="https://supabase.com/docs/guides/cli" target="_blank" rel="noopener noreferrer">Supabase CLI</a> 后，可在本地启动 Postgres、Auth 等栈，编写迁移并在提交前自测。
       </p>
-      <pre><code># 初始化本地配置（在项目目录执行）
+      <pre><code>
+# Windows Env 安装supabase CLI:
+        
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
+scoop install supabase
+supabase login
+        
+# 初始化本地配置（在项目目录执行）
 supabase init
 
 # 启动本地服务（需本机已安装 Docker 等依赖，详见官方文档）
